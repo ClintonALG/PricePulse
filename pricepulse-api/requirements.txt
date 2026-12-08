@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+sqlalchemy
+asyncpg
+greenlet
+httpx
+playwright
+apscheduler
+python-dotenv
