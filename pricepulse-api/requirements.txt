@@ -9,3 +9,5 @@ httpx
 playwright
 apscheduler
 python-dotenv
+beautifulsoup4
+httpx
