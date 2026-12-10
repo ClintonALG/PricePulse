@@ -1,7 +1,6 @@
 """
 Tầng Service nghiệp vụ quản lý sản phẩm: đăng ký theo dõi và kiểm tra giá mục tiêu.
 Điều phối ProductRepository, scraper và so sánh giá hiện tại với ngưỡng mong muốn.
-
 """
 import asyncio
 from collections import defaultdict
@@ -20,6 +19,15 @@ from app.schemas.product import ProductCreate, ProductUpdate
 from app.scrapers.ecommerce_scraper import EcommerceScraper
 
 logger = logging.getLogger(__name__)
+
+
+# [VỊ TRÍ 1] Hàm helper định dạng tiền tệ chuẩn theo từng loại đơn vị
+def _format_price(amount: Decimal, currency: str) -> str:
+    if currency.upper() == "VND":
+        return f"{amount:,.0f} {currency}"
+    # Với ngoại tệ (GBP, USD...), giữ 2 số lẻ và cắt bỏ phần thập phân .00 nếu chẵn
+    formatted = f"{amount:,.2f}".rstrip("0").rstrip(".")
+    return f"{formatted} {currency}"
 
 
 class ProductService:
@@ -95,9 +103,11 @@ class ProductService:
 
             if is_below_target and is_price_dropped:
                 reference_old = old_price if old_price is not None else new_price
+                # [VỊ TRÍ 2] Sử dụng hàm _format_price thay cho {:,.0f}
                 message = (
-                    f"Sản phẩm '{product.name}' đã giảm xuống {new_price:,.0f} {product.currency} "
-                    f"(Mục tiêu: {product.target_price:,.0f} {product.currency})."
+                    f"Sản phẩm '{product.name}' đã giảm xuống "
+                    f"{_format_price(new_price, product.currency)} "
+                    f"(Mục tiêu: {_format_price(product.target_price, product.currency)})."
                 )
                 await self.alert_repo.create(
                     product_id=product.id,
